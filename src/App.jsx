@@ -12,7 +12,7 @@ export default function App() {
   const viewer = useStore((s) => s.viewer), panel = useStore((s) => s.panel)
   return (
     <MotionConfig reducedMotion="user">
-      <div inert={!!(viewer || panel)}>{hasWebGL ? <Suspense fallback={<div className="loader" />}><Garden /></Suspense> : <Plain />}</div>
+      <div inert={!!(viewer || panel)}>{hasWebGL ? <Suspense fallback={null}><Garden /></Suspense> : <Plain />}</div>
       <AnimatePresence>{panel === 'index' && <AllWork key="index" hidden={!!viewer} />}</AnimatePresence>
       <AnimatePresence>{viewer && <Viewer key="viewer" {...viewer} />}</AnimatePresence>
     </MotionConfig>

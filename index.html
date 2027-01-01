@@ -12,10 +12,62 @@
     <meta property="og:image" content="https://negare-rosy.vercel.app/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      html { background: #14204a; }
+      #pour { position: fixed; inset: 0; z-index: 30; padding-top: 34px; display: grid; place-content: center; justify-items: center; background: radial-gradient(circle at 50% 46%, #2b3f88, #14204a 62%); color: #fbf1df; transition: opacity 0.7s ease-in-out; }
+      #pour.gone { opacity: 0; pointer-events: none; }
+      #pour .set { position: relative; width: 196px; height: 312px; /* as wide as the saucer, so the cup stands over the name */ transform: scale(var(--s, 1)); }
+      #pour .set > * { position: absolute; } #pour svg { display: block; overflow: visible; }
+      #pour .kettle { left: 88px; top: 0; scale: 0.86; transform-origin: 10px 62px; transform: rotate(-30deg); animation: tip 1s cubic-bezier(.3,0,.2,1) backwards, sway 2.6s 1s ease-in-out infinite alternate; transition: transform 0.7s cubic-bezier(.3,0,.2,1), translate 0.7s cubic-bezier(.3,0,.2,1); }
+      #pour .stream { left: 94px; top: 64px; width: 8px; height: 205px; border-radius: 4px; overflow: hidden; background: #c8641f; transform-origin: 50% 0; animation: fall 0.45s 0.75s cubic-bezier(.5,0,.9,.6) backwards; }
+      #pour .stream i { position: absolute; inset: -100% 0 0; background: repeating-linear-gradient(#f2a53f 0 22px, #d9782a 34px, #f7c46a 50px); animation: run 0.5s linear infinite; }
+      #pour .glass { left: 32px; top: 176px; width: 132px; height: 104px; clip-path: path('M4 0H128C127 46 116 100 66 100S5 46 4 0Z'); }
+      #pour .back { position: absolute; inset: 0; background: rgb(251 241 223 / 0.13); }
+      #pour .tea { position: absolute; inset: 8px 0 0; transform: translateY(100%); animation: first 5s 1.1s cubic-bezier(.2,.6,.4,1) forwards; }
+      #pour .tea b { position: absolute; inset: 9px 0 0; background: linear-gradient(#d9742a, #8f2f16); }
+      #pour .tea svg { position: absolute; left: 0; top: 0; animation: wave 1.5s linear infinite; }
+      #pour .cup { left: 0; top: 168px; }
+      #pour .steam { left: 62px; top: 96px; opacity: 0; transition: opacity 0.6s; } #pour .steam path { fill: none; stroke: #fbf1df; stroke-width: 4; stroke-linecap: round; opacity: 0.55; }
+      #pour p { margin: 18px 0 0; text-align: center; font: 400 34px/1.3 'Aref Ruqaa', Georgia, serif; } #pour small { font: 400 16px/1.5 'El Messiri', 'Trebuchet MS', sans-serif; opacity: 0.8; }
+      #pour.full .kettle { animation: none; transform: rotate(6deg); translate: 14px -14px; } #pour.full .stream { transform: translateY(150px) scaleY(0); transition: transform 0.28s ease-in; animation: none; } #pour.full .steam { opacity: 1; }
+      @keyframes tip { from { transform: rotate(8deg); } } @keyframes sway { to { transform: rotate(-33deg); } }
+      @keyframes fall { from { transform: scaleY(0); } } @keyframes run { from { transform: translateY(0); } to { transform: translateY(50px); } }
+      @keyframes first { to { transform: translateY(72%); } } @keyframes wave { to { transform: translateX(-44px); } }
+      @media (max-height: 520px) { #pour { --s: 0.66; } #pour .set { margin: -56px 0; } }
+      @media (prefers-reduced-motion: reduce) { #pour * { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition-duration: 0.01s !important; } }
+    </style>
   </head>
   <body>
     <div id="root"></div>
-    <noscript>Negaré, Digital Design Studio. This site needs JavaScript. You can see the work on Instagram: @negare.studios</noscript>
+    <div id="pour" role="status" aria-label="Loading the garden">
+      <div class="set" aria-hidden="true">
+        <svg class="steam" width="72" height="66" viewBox="0 0 72 66"><path d="M14 64c-10-14 10-22 0-36s6-16 2-24M37 60c-10-14 10-22 0-36s6-14 2-22M60 64c-10-14 10-22 0-36s6-16 2-24" /></svg>
+        <div class="glass"><div class="back"></div></div>
+        <div class="stream"><i></i></div>
+        <div class="glass"><div class="tea"><b></b><svg width="176" height="10" viewBox="0 0 176 10"><path fill="#d9742a" d="M0 10V5q11-7 22 0t22 0 22 0 22 0 22 0 22 0 22 0 22 0V10Z" /><path fill="none" stroke="#f7b95c" stroke-width="2.5" d="M0 5q11-7 22 0t22 0 22 0 22 0 22 0 22 0 22 0 22 0" /></svg></div></div>
+        <svg class="cup" width="230" height="160" viewBox="0 0 230 160">
+          <ellipse cx="98" cy="122" rx="92" ry="17" fill="#1f8f8d" /><ellipse cx="98" cy="118" rx="92" ry="16" fill="#fbf1df" /><ellipse cx="98" cy="117" rx="62" ry="9" fill="#e9d8bd" />
+          <g fill="#e8472f"><circle cx="18" cy="118" r="3.5" /><circle cx="40" cy="126" r="3.5" /><circle cx="68" cy="130.5" r="3.5" /><circle cx="98" cy="131.5" r="3.5" /><circle cx="128" cy="130.5" r="3.5" /><circle cx="156" cy="126" r="3.5" /><circle cx="178" cy="118" r="3.5" /></g>
+          <path d="M157 26c34-8 40 42-10 46" fill="none" stroke="#fbf1df" stroke-width="7" stroke-linecap="round" />
+          <path d="M36 8H160C159 54 148 108 98 108S37 54 36 8Z" fill="none" stroke="#fbf1df" stroke-width="5" stroke-linejoin="round" />
+          <path d="M39 20H157" stroke="#f2b84b" stroke-width="4" /><path d="M52 34c2 24 8 42 18 54" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.5" />
+        </svg>
+        <svg class="kettle" width="200" height="160" viewBox="0 0 200 160">
+          <path d="M66 58C62 2 166 2 162 58" fill="none" stroke="#f2b84b" stroke-width="9" stroke-linecap="round" /><path d="M84 23c16-14 44-14 60 0" fill="none" stroke="#8a4a2c" stroke-width="13" stroke-linecap="round" />
+          <path d="M72 122C40 118 40 74 8 68L14 54C50 58 54 84 76 88Z" fill="#c93823" /><path d="M5 69.5L13 52" stroke="#f2b84b" stroke-width="7" stroke-linecap="round" />
+          <path d="M114 50c44 0 66 30 66 58 0 20-12 34-24 38H72c-12-4-24-18-24-38 0-28 22-58 66-58Z" fill="#e8472f" />
+          <path d="M48.5 100c2-10 5-18 10-25h111c5 7 8 15 10 25Z" fill="#1f8f8d" />
+          <g fill="#fbf1df"><path id="st" d="M114 77l3 5.5 6-1.5-1.5 6 5.5 3-5.5 3 1.5 6-6-1.5-3 5.5-3-5.5-6 1.5 1.5-6-5.5-3 5.5-3-1.5-6 6 1.5Z" transform="translate(0 -2.5)" /><use href="#st" x="-32" /><use href="#st" x="32" /></g>
+          <g fill="#f2b84b"><circle cx="114" cy="87.5" r="3" /><circle cx="82" cy="87.5" r="3" /><circle cx="146" cy="87.5" r="3" /><circle cx="98" cy="87.5" r="2.5" /><circle cx="130" cy="87.5" r="2.5" /></g>
+          <path d="M58.5 75H169.5M48.5 100H179.5" stroke="#f2b84b" stroke-width="3.5" />
+          <path d="M70 146h88l-6 9H76Z" fill="#a32b1b" /><path d="M164 116c0 10-5 17-11 21" fill="none" stroke="#ff8b6e" stroke-width="6" stroke-linecap="round" />
+          <path d="M84 53c4-13 56-13 60 0Z" fill="#c93823" /><path d="M82 54h64" stroke="#f2b84b" stroke-width="5" stroke-linecap="round" /><circle cx="114" cy="36" r="7" fill="#f2b84b" />
+        </svg>
+      </div>
+      <p>Negaré</p>
+      <small>Tea first. Then the garden.</small>
+    </div>
+    <noscript><style>#pour { display: none; }</style>Negaré, Digital Design Studio. This site needs JavaScript. You can see the work on Instagram: @negare.studios</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

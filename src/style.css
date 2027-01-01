@@ -117,9 +117,6 @@ form .main { justify-self: start; text-shadow: none; } .status { min-height: 1.5
 .entrance { position: fixed; inset: 0; z-index: 8; }
 .gate-scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgb(12 20 52 / 0.72), rgb(12 20 52 / 0.1) 46%, transparent 60%); }
 .entrance[inert] .gate-scrim { opacity: 0; transition: opacity 1.2s; }
-.loader { position: absolute; inset: 0; background: var(--lapis); display: grid; place-content: center; justify-items: center; gap: 12px; z-index: 2; }
-.loader svg { width: min(70vw, 600px); fill: none; stroke: var(--gold); stroke-width: 3; stroke-linecap: round; } .loader path { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.loader p { font: 400 30px/1.4 var(--display); }
 .gate { position: absolute; inset: auto var(--pad) calc(var(--pad) * 0.8); display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
 .wordmark { font: 400 clamp(92px, 17.5vw, 380px)/0.86 var(--display); letter-spacing: -0.035em; display: flex; margin-left: -0.04em; padding-top: 0.12em; }
 .clip { overflow: clip; overflow-clip-margin: 0.02em; padding: 0.16em 0.03em 0.3em 0.02em; margin-bottom: -0.06em; } .letter { display: inline-block; } .wordmark { visibility: hidden; }

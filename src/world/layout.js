@@ -1,7 +1,6 @@
 // The plan of the garden: where the water runs, how the ground rises, where
-// trees stand. One bake turns it into two textures that the shaders read, so
-// grass, ground and light all agree without real-time shadow maps.
-import * as THREE from 'three'
+// trees stand. bake.js turns it into textures that the shaders read, so grass,
+// ground and light all agree without real-time shadow maps.
 import { seeded, smooth, mix, clamp } from '../lib/random'
 
 export const AREA_Z = [0, -46, -98, -150, -202, -254, -312, -372, -424]
@@ -10,9 +9,11 @@ export const WATER_Y = -0.16
 
 const bump = (z, c, w) => Math.exp(-(((z - c) / w) ** 2))
 // The rill wanders, but runs straight at the gate, the long pool and the lake.
-export const centre = (z) =>
+// The bake asks for the same z a whole row at a time, so the last answer is kept.
+const keep = (f) => { let at = NaN, v = 0; return (z) => (z === at ? v : (v = f((at = z)))) }
+export const centre = keep((z) =>
   (6.5 * Math.sin(z * 0.046) + 2.2 * Math.sin(z * 0.103 + 1)) *
-  clamp(1 - bump(z, 0, 26) - bump(z, -312, 40) - bump(z, -440, 38))
+  clamp(1 - bump(z, 0, 26) - bump(z, -312, 40) - bump(z, -440, 38)))
 
 const RILL = 0.8
 export const PATH = 2.7 // the walkway runs this far to the right of the water
@@ -26,30 +27,31 @@ export const pools = [
 // metres to the water's edge, negative inside
 export function toWater(x, z) {
   let d = z > 22 || z < -440 ? 99 : Math.abs(x - centre(z)) - RILL
-  for (const p of pools) {
-    const dx = Math.abs(x - p.x), dz = Math.abs(z - p.z)
-    const e = p.box
-      ? Math.max(dx - p.rx, dz - p.rz)
-      : (Math.hypot(dx / p.rx, dz / p.rz) - 1) * Math.min(p.rx, p.rz)
-    d = Math.min(d, e)
+  for (let i = 0; i < pools.length; i++) {
+    const p = pools[i], dx = Math.abs(x - p.x), dz = Math.abs(z - p.z)
+    if (p.box) { const e = Math.max(dx - p.rx, dz - p.rz); if (e < d) d = e; continue }
+    const u = dx / p.rx, v = dz / p.rz, r = Math.min(p.rx, p.rz)
+    if ((Math.max(u, v) - 1) * r >= d) continue // cannot be the nearest
+    const e = (Math.sqrt(u * u + v * v) - 1) * r
+    if (e < d) d = e
   }
   return d
 }
 // 1 on the walkway, 0 off it
+const widen = keep((z) => Math.max(bump(z, -312, 30) * 2.4, bump(z, 13, 13) * 2.4))
 export function onPath(x, z) {
   if (z > 24) return 0
-  const wide = Math.max(bump(z, -312, 30) * 2.4, bump(z, 13, 13) * 2.4)
-  const s = Math.abs(x - centre(z) - PATH - wide)
+  const s = Math.abs(x - centre(z) - PATH - widen(z))
   return 1 - smooth(0.75, 1.05, s)
 }
 
 const lattice = seeded(7)
-const grid = Array.from({ length: 4096 }, () => lattice())
+const grid = Float64Array.from({ length: 4096 }, () => lattice())
 export function noise(x, z) {
   const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi
-  const g = (a, b) => grid[((a & 63) + (b & 63) * 64)]
+  const a = xi & 63, b = (xi + 1) & 63, c = (zi & 63) * 64, e = ((zi + 1) & 63) * 64
   const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz)
-  return mix(mix(g(xi, zi), g(xi + 1, zi), u), mix(g(xi, zi + 1), g(xi + 1, zi + 1), u), v)
+  return mix(mix(grid[a + c], grid[b + c], u), mix(grid[a + e], grid[b + e], u), v)
 }
 export function height(x, z) {
   const s = Math.abs(x - centre(z))
@@ -67,7 +69,7 @@ export const place = {
   gate: [0, 0], pavilion: at(1, -9.5, -4), cinema: at(4, -10.5, -6), glasshouse: at(5, 11, -4),
   willow: at(7, -7.5, -7), house: [-7.5, -437],
 }
-const footprints = [
+export const footprints = [
   { p: [-6.2, 0], w: 3.6, d: 1.4 }, { p: [6.2, 0], w: 3.6, d: 1.4 },
   { p: place.pavilion, w: 5.6, d: 5.6, round: true },
   { p: [place.cinema[0], place.cinema[1]], w: 6.4, d: 4.4 },
@@ -132,71 +134,4 @@ export const areaOf = (z) => {
   let best = 0
   AREA_Z.forEach((a, i) => { if (Math.abs(a - z) < Math.abs(AREA_Z[best] - z)) best = i })
   return best
-}
-
-// ---- the bake -----------------------------------------------------------
-export function bake() {
-  const depth = BOUNDS.near - BOUNDS.far, width = BOUNDS.x * 2
-  const hw = 256, hh = Math.round(depth * 2)
-  const heights = new Uint16Array(hw * hh)
-  for (let j = 0; j < hh; j++) for (let i = 0; i < hw; i++)
-    heights[j * hw + i] = THREE.DataUtils.toHalfFloat(height(((i + 0.5) / hw) * width - BOUNDS.x, BOUNDS.near - ((j + 0.5) / hh) * depth))
-
-  // red: grass, green: wet edge, blue: path, alpha: shade
-  const w = 512, h = Math.round(depth * 4), px = new Uint8Array(w * h * 4), S = w / width
-  for (let j = 0; j < h; j++) {
-    const z = BOUNDS.near - (j + 0.5) / S
-    for (let i = 0; i < w; i++) {
-      const x = (i + 0.5) / S - BOUNDS.x, o = (j * w + i) * 4
-      const water = toWater(x, z), path = onPath(x, z), n = noise(x * 1.7, z * 1.7)
-      px[o] = 255 * smooth(0.3, 0.7, water) * (1 - path) * clamp(0.55 + n * 0.8)
-      px[o + 1] = 255 * (1 - smooth(-0.1, 1.1, water))
-      px[o + 2] = 255 * path
-      px[o + 3] = 255
-    }
-  }
-  const stamp = (x, z, rx, rz, strength, round = true, clearGrass = false) => {
-    const pad = 1.6, ci = (x + BOUNDS.x) * S, cj = (BOUNDS.near - z) * S
-    for (let j = Math.max(0, Math.floor(cj - rz * pad * S)); j < Math.min(h, cj + rz * pad * S); j++)
-      for (let i = Math.max(0, Math.floor(ci - rx * pad * S)); i < Math.min(w, ci + rx * pad * S); i++) {
-        const dx = Math.abs(i - ci) / S / rx, dz = Math.abs(j - cj) / S / rz
-        const d = round ? Math.hypot(dx, dz) : Math.max(dx, dz)
-        const o = (j * w + i) * 4
-        px[o + 3] *= 1 - strength * (1 - smooth(round ? 0.25 : 0.75, round ? 1.15 : 1.3, d))
-        if (clearGrass && d < 1.02) px[o] = 0
-      }
-  }
-  for (const t of trees) {
-    const [sx, sy, sz] = sunAt[areaOf(t.z)]
-    const canopy = { cypress: [1, 3], blossom: [2.5, 3.4], plane: [3.4, 5], willow: [4.2, 4] }[t.kind]
-    const throwBy = Math.min(1.5, canopy[1] / Math.max(0.35, sy * 3)) // low sun, longer shadow
-    const n = 3
-    for (let k = 0; k <= n; k++) {
-      const f = (k / n) * throwBy * 2.2
-      stamp(t.x - sx * f, t.z - sz * f, canopy[0] * t.scale, canopy[0] * t.scale, k ? 0.24 : 0.34)
-    }
-  }
-  for (const f of footprints) stamp(f.p[0], f.p[1], f.w, f.d, 0.5, !!f.round, true)
-
-  const map = new THREE.DataTexture(px, w, h, THREE.RGBAFormat)
-  const ground = new THREE.DataTexture(heights, hw, hh, THREE.RedFormat, THREE.HalfFloatType)
-  for (const t of [map, ground]) { t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true }
-
-  const ns = 256, np = new Uint8Array(ns * ns * 4), rnd = seeded(3)
-  const base = [8, 16, 32].map((c) => ({ c, v: Array.from({ length: c * c * 4 }, () => rnd()) }))
-  for (let j = 0; j < ns; j++) for (let i = 0; i < ns; i++) for (let ch = 0; ch < 4; ch++) {
-    let v = 0
-    base.forEach(({ c, v: g }, o) => {
-      const x = (i / ns) * c, y = (j / ns) * c, xi = Math.floor(x), yi = Math.floor(y)
-      const fx = smooth(0, 1, x - xi), fy = smooth(0, 1, y - yi)
-      const q = (a, b) => g[(((b % c) * c) + (a % c)) * 4 + ch]
-      v += mix(mix(q(xi, yi), q(xi + 1, yi), fx), mix(q(xi, yi + 1), q(xi + 1, yi + 1), fx), fy) * [0.55, 0.3, 0.15][o]
-    })
-    np[(j * ns + i) * 4 + ch] = 255 * clamp((v - 0.5) * 1.5 + 0.5)
-  }
-  const noiseTex = new THREE.DataTexture(np, ns, ns, THREE.RGBAFormat)
-  noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping
-  noiseTex.magFilter = THREE.LinearFilter; noiseTex.minFilter = THREE.LinearMipmapLinearFilter
-  noiseTex.generateMipmaps = true; noiseTex.needsUpdate = true
-  return { map, ground, noise: noiseTex }
 }

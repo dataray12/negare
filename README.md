@@ -32,7 +32,9 @@ Fields set to `null` or `''` are not written yet. While you run `npm run dev` th
 ## How it is built
 
 - `src/world`: the garden. `layout.js` is the ground plan, `rail.js` the camera's path, `light.js` the hour of the day in each area, `Director.jsx` runs every frame.
+- `src/world/bake.js`: draws the ground plan into textures. It runs in a background worker, so loading stays smooth.
 - `src/areas`: how the work is shown in each place.
+- The kettle and cup on the loading screen are in `index.html`, so they show at once. `src/ui/pour.js` raises the tea.
 - `src/ui`: words, menu, viewer, contact form, and the simple page for browsers without 3D.
 - `src/lib/sound.js`: wind, water, birds and music, generated in the browser. Off until the visitor turns it on.
 

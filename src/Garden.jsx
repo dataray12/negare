@@ -24,7 +24,7 @@ function Warm({ world }) {
     world.areas.forEach((g) => { shown.push([g, g.visible]); g.visible = true })
     const ready = gl.compileAsync ? gl.compileAsync(scene, camera) : Promise.resolve()
     shown.forEach(([g, v]) => { g.visible = v })
-    Promise.race([ready, new Promise((r) => setTimeout(r, 6000))]).catch(() => {}).then(() => setTimeout(() => { if (!dead && get().phase === 'loading') set({ phase: 'gate' }) }, 350))
+    Promise.race([ready, new Promise((r) => setTimeout(r, 4000))]).catch(() => {}).then(() => setTimeout(() => { if (!dead && get().phase === 'loading') set({ phase: 'gate' }) }, 60))
     return () => { dead = true }
   }, [])
   return null
